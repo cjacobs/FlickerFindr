@@ -11,10 +11,9 @@ import SwiftUI
 struct ControlsView: View {
     @Bindable var model: FrameHandler
     @Binding var isRunning: Bool
-    @Binding var isShowingSlideshow: Bool
     @State private var cameraSelection: AVCaptureDevice? = nil
-
-    var showSlideshow = false
+    @State private var isShowingClips = false
+    @State private var resumeAfterClips = false
 
     var body: some View {
         Text("Controls")
@@ -25,14 +24,17 @@ struct ControlsView: View {
             }
             .disabled(!isRunning)
             Spacer()
-            if model.isRecording {
-                Button("stoprecord", systemImage: "record.circle.filled") {
-                    model.stopRecording()
+            if model.isRecordingClip {
+                Button("stop", systemImage: "stop.circle.fill") {
+                    model.stopClip()
                 }
+                .tint(.red)
             } else {
                 Button("record", systemImage: "record.circle") {
-                    model.startRecording()
+                    model.recordClip()
                 }
+                .tint(.red)
+                .disabled(!isRunning)
             }
             Spacer()
             Button("play", systemImage: "play.circle") {
@@ -40,12 +42,22 @@ struct ControlsView: View {
             }
             .disabled(isRunning)
             Spacer()
-            Button("view") {
-                isShowingSlideshow.toggle()
+            Button("clips", systemImage: "film.stack") {
+                showClips()
             }
-            .disabled(isRunning)
+            .disabled(model.isRecordingClip)
         }
         .controlSize(.regular)
+        .fullScreenCover(isPresented: $isShowingClips, onDismiss: {
+            if resumeAfterClips { model.run() }
+        }) {
+            ClipLibraryView()
+        }
+        if let status = model.clipStatus {
+            Text(status)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
         Form {
             Section(header: Text("Filtering controls")) {
                 HStack {
@@ -92,6 +104,16 @@ struct ControlsView: View {
                 Toggle("IIR filt", isOn: $model.useIIRFilter)
             }
 
+            Section(header: Text("Recording")) {
+                Picker("Clip length", selection: $model.clipDuration) {
+                    Text("1 s").tag(1.0)
+                    Text("2 s").tag(2.0)
+                    Text("4 s").tag(4.0)
+                }
+                .pickerStyle(.segmented)
+                .disabled(model.isRecordingClip)
+            }
+
             Section(header: Text("Camera controls"))  // model picker
             {
                 if !model.availableDeviceMap.isEmpty {
@@ -117,6 +139,13 @@ struct ControlsView: View {
             }
         }
         .navigationTitle("Controls")
+    }
+
+    /// Opens the clip library, pausing the camera while it's up.
+    private func showClips() {
+        resumeAfterClips = isRunning
+        if isRunning { model.pause() }
+        isShowingClips = true
     }
 }
 

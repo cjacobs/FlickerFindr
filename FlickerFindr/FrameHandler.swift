@@ -42,8 +42,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
 
     private var chunkFrameIndex = 0
     var framesPerUpdate = 8
-    var frameBuffer = RingBuffer<CGImage>(capacity: 8, defaultValue: nil)
-    
+
     private var prevCapturedFrame: CIImage? = nil
     private var prevProcessedFrame: CIImage? = nil
     private var prevDisplayFrame: CIImage? = nil
@@ -60,7 +59,14 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     var useMask: Bool {
         maskDisplayType != .none
     }
-    var isRecording: Bool = false
+
+    // clip recording
+    @ObservationIgnored private let clipRecorder = ClipRecorder()
+    /// Highest frame rate of the active capture format.
+    var captureFrameRate: Double = 0
+    var clipDuration: TimeInterval = 2
+    var isRecordingClip = false
+    var clipStatus: String? = nil
 
     var currentDevice: AVCaptureDevice? = nil
 
@@ -115,6 +121,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     }
 
     func pause() {
+        clipRecorder.stop()
         sessionQueue.async { [unowned self] in
             self.captureSession.stopRunning()
             isRunning = self.captureSession.isRunning
@@ -131,12 +138,38 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
         }
     }
     
-    func startRecording() {
-        isRecording = true
+    /// Records the next `clipDuration` seconds of raw camera frames to a new clip.
+    func recordClip() {
+        guard isRunning, !isRecordingClip else { return }
+        do {
+            let url = try ClipStore.newClipURL()
+            try clipRecorder.start(
+                url: url,
+                duration: clipDuration,
+                captureFrameRate: captureFrameRate
+            ) { [weak self] result in
+                guard let self else { return }
+                isRecordingClip = false
+                switch result {
+                case .success(let recording):
+                    clipStatus = "Saved \(recording.framesWritten) frames"
+                    if recording.framesSkipped > 0 {
+                        clipStatus! += " (\(recording.framesSkipped) dropped: encoder busy)"
+                    }
+                case .failure(let error):
+                    clipStatus = error.localizedDescription
+                }
+            }
+            isRecordingClip = true
+            clipStatus = "Recording…"
+        } catch {
+            clipStatus = error.localizedDescription
+        }
     }
 
-    func stopRecording() {
-        isRecording = false
+    /// Ends the clip being recorded early (it's still saved).
+    func stopClip() {
+        clipRecorder.stop()
     }
     
     func checkPermission() {
@@ -197,6 +230,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
                 range.minFrameDuration
             device.activeVideoMaxFrameDuration =
                 range.maxFrameDuration
+            captureFrameRate = range.maxFrameRate
 
         } catch {
             print("ERROR in switchFormatWithDesiredFPS")
@@ -468,20 +502,16 @@ extension FrameHandler: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         prevProcessTimestamp = captureTimestamp
 
+        // Raw frames go to the clip recorder (a no-op unless a clip is being recorded).
+        if let cameraBuffer = sampleBuffer.imageBuffer {
+            clipRecorder.append(cameraBuffer, at: captureTimestamp)
+        }
+
         guard let imageBuffer = sampleBuffer.imageBuffer?.copy() ?? nil
         else { return }
 
         let inputFrame = CIImage(cvPixelBuffer: imageBuffer)
-        
-        if (isRecording) {
-            let cgImage = context.createCGImage(
-                inputFrame,
-                from: inputFrame.extent
-            )
-            if let cgImage {
-                frameBuffer.add(cgImage)
-            }
-        }
+
         defer { self.prevCapturedFrame = inputFrame }
 
         let processedFrame = preprocessFrame(
