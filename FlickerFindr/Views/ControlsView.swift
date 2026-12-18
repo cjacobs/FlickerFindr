@@ -38,6 +38,7 @@ struct ControlsView: View {
             Button("play", systemImage: "play.circle") {
                 model.run()
             }
+            .disabled(isRunning)
             Spacer()
             Button("view") {
                 isShowingSlideshow.toggle()
