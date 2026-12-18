@@ -25,17 +25,17 @@ class RingBuffer<T> {
     }
     
     func add(_ element: T) {
-        buffer.insert(element, at: currentIndex)
+        guard capacity > 0 else { return }
+        // Overwrite the oldest slot; the buffer never grows past `capacity`.
+        buffer[currentIndex] = element
         currentIndex = (currentIndex + 1) % capacity
     }
-    
+
+    /// Elements in oldest-to-newest order, skipping empty slots.
     var data: any Collection<T> {
         // concatenate buffer[currentIndex..<capacity]
         // and buffer[0..<currentIndex]
-        let firstPart = buffer[self.currentIndex ..< self.capacity].filter { $0 != nil }.map {$0!}
-        let secondPart = buffer[0 ..< self.currentIndex]
-
-        let result = (firstPart + secondPart).filter { $0 != nil }.map {$0!}
-        return result
+        let ordered = buffer[currentIndex ..< capacity] + buffer[0 ..< currentIndex]
+        return ordered.compactMap { $0 }
     }
 }
