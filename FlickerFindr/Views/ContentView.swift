@@ -11,7 +11,6 @@ import SwiftUI
 struct ContentView: View {
     @State private var model = FrameHandler()
     @State private var isShowingControls = true
-    @State private var isShowingSlideshow = false
 
     var body: some View {
 
@@ -29,7 +28,7 @@ struct ContentView: View {
                     .foregroundStyle(.white)
             }
             .sheet(isPresented: $isShowingControls) {
-                ControlsView(model: model, isRunning: $model.isRunning, isShowingSlideshow: $isShowingSlideshow)
+                ControlsView(model: model, isRunning: $model.isRunning)
                     .background(
                         .white.opacity(0.5)
                     )
@@ -38,11 +37,6 @@ struct ContentView: View {
                     .presentationDragIndicator(.visible)
                     .interactiveDismissDisabled()
                     .presentationBackground(alignment: .bottomTrailing) {Color.blue}
-            }
-            .overlay(alignment:.top) {
-                if isShowingSlideshow {
-                    SlideshowView(frames: Array<CGImage>(model.frameBuffer.data), isShowingSlideshow: $isShowingSlideshow)
-                }
             }
 
         }
