@@ -16,7 +16,7 @@ struct ContentView: View {
 
         NavigationStack {
             VStack {
-                FrameView(image: model.frame)
+                LiveFrameView(model: model)
                     .onAppear { model.start() }
             }
             .overlay(alignment: .top) {
@@ -40,6 +40,20 @@ struct ContentView: View {
             }
 
         }
+    }
+}
+
+/// Shows the latest camera frame.
+///
+/// `model.frame` changes many times a second. Reading it here, not in
+/// `ContentView`, means only this view is updated for each frame. Otherwise
+/// `ContentView` updates its controls sheet every time too, and taps on the
+/// sheet's pickers often don't register.
+private struct LiveFrameView: View {
+    let model: FrameHandler
+
+    var body: some View {
+        FrameView(image: model.frame)
     }
 }
 
