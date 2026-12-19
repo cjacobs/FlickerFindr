@@ -1,27 +1,16 @@
 #  <#Notes#>
 TODO (this branch):
-- [x] switch to using sample time instead of `Date` time
-- [x] have `FrameHandler` keep the current timestamp
-- [x] have `HistoryView` depend on `FrameHandler.currentTimestamp` instead of using a `TimelineView`
-- [x] add a pause button that pauses the frame grabbing (and therefore the updating of timestamp-dependent views
-- [ ] add whole-frame (instead of per-pixel) versions of min and max filters
-- [ ] add "diff" version of min + max: instead of alternating, show the diff
-- [ ] convert existing "mask" code to Metal
+- [ ] add whole-frame (instead of per-pixel) versions of min and max filters (#5)
+- [ ] convert existing "mask" code to Metal (#6)
 
 
 TODO:
-- [x] make a RingBuffer class
-- [x] keep a ring buffer of previous frame-diff values 
-(actually, a timestamped buffer of a constant amount of time)    
-- [x] add a view showing where in the timeline the high-diff frames are
-- [ ] guess frequency based on buffer of frame diff (maybe just count, rather than fft?)
-- [ ] add a picker to pick which camera
-- [ ] add a slider to zoom
-- [ ] HDR? maybe make a mask - everything over 1.0 == bright enough to process?
-- [ ] figure out why temporal filter is so slow
-- [ ] write metal shaders for temporal filter, et al
-- [ ] refactor things so that previews work
-- [ ] subsample input image if blur is big enough
+- [ ] guess frequency based on buffer of frame diff (maybe just count, rather than fft?) (#7)
+- [ ] add a picker to pick which camera (#8)
+- [ ] add a slider to zoom (#9)
+- [ ] HDR? maybe make a mask - everything over 1.0 == bright enough to process? (#10)
+- [ ] refactor things so that previews work (#11)
+- [ ] subsample input image if blur is big enough (#12)
 
 ## Notes on CIFilters and Metal
 There is an annoyingly large number of ways to invoke a metal kernel from swift. In SwiftUI, you can apply a shader to a view easily. Consider this metal filter:
