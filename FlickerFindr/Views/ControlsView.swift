@@ -156,6 +156,7 @@ extension View {
     }
 }
 
-//#Preview {
-//    ControlsView()
-//}
+#Preview {
+    @Previewable @State var isRunning = false
+    ControlsView(model: FrameHandler(), isRunning: $isRunning)
+}

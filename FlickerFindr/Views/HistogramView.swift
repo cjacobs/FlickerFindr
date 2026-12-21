@@ -48,18 +48,9 @@ struct HistogramView: View {
     }
 }
 
-//
-//#Preview {
-//    @Previewable @State var diffs: TimeIntervalList<Float> = TimeIntervalList<
-//        Float
-//    >(span: 1.0)
-//
-//    for t in stride(from: 0.0, to: 1.0, by: 0.05) {
-//        diffs.append(
-//            Float.random(in: 0.0..<0.5),
-//            t: Date(timeIntervalSinceNow: t)
-//        )
-//    }
-//    //
-//    return HistogramView(frameDifferenceValues: $diffs)
-//}
+#Preview {
+    @Previewable @State var data = sampleFrameDifferences()
+    HistogramView(data: $data)
+        .frame(height: 80)
+        .padding()
+}

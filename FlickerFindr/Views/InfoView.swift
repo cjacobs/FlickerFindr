@@ -22,6 +22,9 @@ struct InfoView: View {
     }
 }
 
-//#Preview {
-//    CaptureInfoView()
-//}
+#Preview {
+    let model = FrameHandler()
+    model.frameDifferenceValues = sampleFrameDifferences()
+    return InfoView(model: model)
+        .padding()
+}
