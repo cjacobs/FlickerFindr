@@ -97,6 +97,19 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
 
     var currentDevice: AVCaptureDevice? = nil
 
+    // exposure
+    /// Exposure bias in EV. Negative values darken the image, which keeps
+    /// bright lights from saturating.
+    var exposureBias: Float = 0 {
+        didSet { applyExposureSettings() }
+    }
+    /// Stops the camera adjusting the exposure. The bias still applies.
+    var isExposureLocked = false {
+        didSet { applyExposureSettings() }
+    }
+    /// The bias values the current camera supports.
+    var exposureBiasRange: ClosedRange<Float> = -8...8
+
     typealias DeviceMap = [AVCaptureDevice: [(
         format: AVCaptureDevice.Format, frameRate: AVFrameRateRange
     )]]
@@ -285,6 +298,11 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
         }
 
         self.currentDevice = device
+        let biasRange = device.minExposureTargetBias...device.maxExposureTargetBias
+        DispatchQueue.main.async { [unowned self] in
+            exposureBiasRange = biasRange
+        }
+        applyExposureSettings()
     }
 
     func discoverDevices() -> DeviceMap {
@@ -501,6 +519,38 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
         return displayFrame ?? frame
     }
 
+}
+
+//
+// Exposure
+//
+extension FrameHandler {
+    /// Applies `exposureBias` and `isExposureLocked` to the current camera.
+    private func applyExposureSettings() {
+        let bias = exposureBias
+        let locked = isExposureLocked
+        sessionQueue.async { [weak self] in
+            guard let device = self?.currentDevice else { return }
+            do {
+                try device.lockForConfiguration()
+            } catch {
+                print("Couldn't lock the camera to set exposure: \(error)")
+                return
+            }
+            defer { device.unlockForConfiguration() }
+
+            let mode: AVCaptureDevice.ExposureMode =
+                locked ? .locked : .continuousAutoExposure
+            if device.isExposureModeSupported(mode) {
+                device.exposureMode = mode
+            }
+            let clampedBias = min(
+                max(bias, device.minExposureTargetBias),
+                device.maxExposureTargetBias
+            )
+            device.setExposureTargetBias(clampedBias)
+        }
+    }
 }
 
 //
