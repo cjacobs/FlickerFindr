@@ -73,13 +73,17 @@ class TimeIntervalList<T> {
 /// Made-up difference values covering one second, for SwiftUI previews.
 ///
 /// Models a light whose brightness varies as a sine wave at `flickerFrequency`,
-/// filmed at 240 fps. Like the app with its default update period, it keeps
-/// the difference between consecutive frames for every 8th frame. One frame is
-/// marked as dropped.
+/// filmed at 240 fps. Like the app with its default update period, it keeps a
+/// value for every 8th frame, worked out like the real mask: the change in
+/// brightness since the previous frame, divided by the brighter of the two
+/// plus `divisorConstant`. One frame is marked as dropped.
 ///
 /// With a 60 Hz light, the light goes through exactly one cycle every 4
-/// frames, so every kept difference is the same.
-func sampleFrameDifferences(flickerFrequency: Double = 60) -> TimeIntervalFrameList {
+/// frames, so every kept value is the same.
+func sampleFrameDifferences(
+    flickerFrequency: Double = 60,
+    divisorConstant: Double = 0.2
+) -> TimeIntervalFrameList {
     let captureFrameRate = 240.0
     let framesPerUpdate = 8
     let droppedFrame = 136
@@ -89,10 +93,16 @@ func sampleFrameDifferences(flickerFrequency: Double = 60) -> TimeIntervalFrameL
         return 0.5 + 0.5 * sin(2 * Double.pi * flickerFrequency * t)
     }
 
+    func maskValue(atFrame n: Int) -> Float {
+        let current = brightness(atFrame: n)
+        let previous = brightness(atFrame: n - 1)
+        return Float(abs(current - previous) / (max(current, previous) + divisorConstant))
+    }
+
     let list = TimeIntervalFrameList(span: 1.0)
     for n in stride(from: framesPerUpdate, to: Int(captureFrameRate), by: framesPerUpdate) {
         let dropped = n == droppedFrame
-        let difference = dropped ? 1.0 : Float(abs(brightness(atFrame: n) - brightness(atFrame: n - 1)))
+        let difference = dropped ? 1.0 : maskValue(atFrame: n)
         list.append(
             (difference: difference, frame: nil, dropped: dropped),
             t: CMTime(seconds: Double(n) / captureFrameRate, preferredTimescale: 600)

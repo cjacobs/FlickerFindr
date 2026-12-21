@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct InfoView: View {
-    @Bindable var model: FrameHandler
+    @Bindable var model: FlickerModel
 
     let fpsRange = Float(0)...240
     var body: some View {
@@ -23,7 +23,7 @@ struct InfoView: View {
 }
 
 #Preview {
-    let model = FrameHandler()
+    let model = FlickerModel()
     model.frameDifferenceValues = sampleFrameDifferences()
     return InfoView(model: model)
         .padding()
