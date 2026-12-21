@@ -553,27 +553,28 @@ extension FrameHandler: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         guard let prevProcessedFrame else { return }
 
-        let maskImage =
-            useMask
-            ? makeMaskImage(
-                currentFrame: processedFrame,
-                prevFrame: prevProcessedFrame
-            ) : nil
+        // The mask is always computed, whatever the display settings, because
+        // the difference bars are based on it.
+        let maskImage = makeMaskImage(
+            currentFrame: processedFrame,
+            prevFrame: prevProcessedFrame
+        )
 
-        if let maskImage {
-            // this is expensive! and maybe worthless!
-            let avgFrameDifference = averageBrightness(maskImage) ?? 0
-            defer { prevAverageBrightness = avgFrameDifference }
-            let diff = abs(avgFrameDifference - prevAverageBrightness)
-            self.frameDifferenceValues.append(
-                (difference: diff, frame: nil, dropped: false),
-                t: captureTimestamp
-            )
-            self.withMutation(keyPath: \.frameDifferenceValues) {}
-        }
+        // this is expensive! and maybe worthless!
+        let avgFrameDifference = averageBrightness(maskImage) ?? 0
+        defer { prevAverageBrightness = avgFrameDifference }
+        let diff = abs(avgFrameDifference - prevAverageBrightness)
+        self.frameDifferenceValues.append(
+            (difference: diff, frame: nil, dropped: false),
+            t: captureTimestamp
+        )
+        self.withMutation(keyPath: \.frameDifferenceValues) {}
 
         // TODO: make a clone of displayFrame
-        let displayFrame = getDisplayFrame(frame: inputFrame, mask: maskImage)
+        let displayFrame = getDisplayFrame(
+            frame: inputFrame,
+            mask: useMask ? maskImage : nil
+        )
 
         defer {
             if useMinFilter {minFilter.reset()}
@@ -607,6 +608,7 @@ extension FrameHandler: AVCaptureVideoDataOutputSampleBufferDelegate {
             (difference: 1.0, frame: nil, dropped: true),
             t: timestamp
         )
+        self.withMutation(keyPath: \.frameDifferenceValues) {}
 
         DispatchQueue.main.async { [unowned self] in
             self.droppedFrames.append(1, t: timestamp)

@@ -95,7 +95,7 @@ struct ControlsView: View {
             case .imageDiff:
                 Section(
                     header: Text("Image diff filter"),
-                    footer: Text("Compares each frame with the previous one.")
+                    footer: Text("Compares each frame with the previous one. Blur and divisor also affect the difference bars, in every mode.")
                 ) {
                     Picker("Mask Display", selection: $model.maskDisplayType) {
                         ForEach(MaskDisplay.allCases) { displayType in
@@ -111,7 +111,6 @@ struct ControlsView: View {
                             in: 0.0...50.0,
                         )
                     }
-                    .disabled(!model.useMask)
 
                     HStack {
                         Text("divisor:")
@@ -119,7 +118,6 @@ struct ControlsView: View {
                             Text("divisor")
                         }
                     }
-                    .disabled(!model.useMask)
                 }
             }
 
