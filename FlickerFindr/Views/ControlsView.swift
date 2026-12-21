@@ -133,6 +133,23 @@ struct ControlsView: View {
 
             Section(header: Text("Camera controls"))  // model picker
             {
+                HStack {
+                    Text("exposure")
+                    Slider(
+                        value: $model.exposureBias,
+                        in: model.exposureBiasRange
+                    )
+                    Text("\(model.exposureBias, format: .number.precision(.fractionLength(1))) EV")
+                        .monospacedDigit()
+                    Button("Reset", systemImage: "arrow.counterclockwise") {
+                        model.exposureBias = 0
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .disabled(model.exposureBias == 0)
+                }
+                Toggle("Lock exposure", isOn: $model.isExposureLocked)
+
                 if !model.availableDeviceMap.isEmpty {
                     Picker(selection: $cameraSelection) {
                         ForEach(
