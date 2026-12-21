@@ -18,6 +18,14 @@ struct ContentView: View {
             VStack {
                 LiveFrameView(model: model)
                     .onAppear { model.start() }
+                    .overlay {
+                        if let message = model.camera.errorMessage {
+                            Text(message)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.white)
+                                .padding()
+                        }
+                    }
             }
             .overlay(alignment: .top) {
                 InfoView(model: model)
