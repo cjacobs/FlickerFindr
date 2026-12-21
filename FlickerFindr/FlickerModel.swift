@@ -1,5 +1,5 @@
 //
-//  FrameHandler.swift
+//  FlickerModel.swift
 //  FlickerFindr
 //
 //  Created by Charles Jacobs on 1/22/24.
@@ -49,7 +49,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
-@Observable class FrameHandler: NSObject {
+@Observable class FlickerModel: NSObject {
     var frame: CGImage? = nil
     var desiredFps: Double = 240
     let visibleTimeSpan: TimeInterval = 1
@@ -524,7 +524,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
 //
 // Exposure
 //
-extension FrameHandler {
+extension FlickerModel {
     /// Applies `exposureBias` and `isExposureLocked` to the current camera.
     private func applyExposureSettings() {
         let bias = exposureBias
@@ -556,7 +556,7 @@ extension FrameHandler {
 //
 // AVCaptureVideoDataOutputSampleBufferDelegate protocol
 //
-extension FrameHandler: AVCaptureVideoDataOutputSampleBufferDelegate {
+extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
     //
     // Captured a frame handler
     //

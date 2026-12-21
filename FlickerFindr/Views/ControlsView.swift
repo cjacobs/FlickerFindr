@@ -9,7 +9,7 @@ import AVFoundation
 import SwiftUI
 
 struct ControlsView: View {
-    @Bindable var model: FrameHandler
+    @Bindable var model: FlickerModel
     @Binding var isRunning: Bool
     @State private var cameraSelection: AVCaptureDevice? = nil
     @State private var isShowingClips = false
@@ -192,12 +192,12 @@ extension View {
 
 #Preview("Image diff") {
     @Previewable @State var isRunning = false
-    ControlsView(model: FrameHandler(), isRunning: $isRunning)
+    ControlsView(model: FlickerModel(), isRunning: $isRunning)
 }
 
 #Preview("Min/Max") {
     @Previewable @State var isRunning = false
-    let model = FrameHandler()
+    let model = FlickerModel()
     model.filterMode = .minMax
     return ControlsView(model: model, isRunning: $isRunning)
 }

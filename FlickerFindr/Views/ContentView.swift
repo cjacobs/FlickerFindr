@@ -9,7 +9,7 @@ import AVFoundation
 import SwiftUI
 
 struct ContentView: View {
-    @State private var model = FrameHandler()
+    @State private var model = FlickerModel()
     @State private var isShowingControls = true
 
     var body: some View {
@@ -50,7 +50,7 @@ struct ContentView: View {
 /// `ContentView` updates its controls sheet every time too, and taps on the
 /// sheet's pickers often don't register.
 private struct LiveFrameView: View {
-    let model: FrameHandler
+    let model: FlickerModel
 
     var body: some View {
         FrameView(image: model.frame)
