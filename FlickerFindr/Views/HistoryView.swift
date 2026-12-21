@@ -39,6 +39,9 @@ struct HistoryView: View {
 
 }
 
-//#Preview {
-//    HistoryView()
-//}
+#Preview {
+    @Previewable @State var data = sampleFrameDifferences()
+    HistoryView(datapoints: $data)
+        .frame(height: 80)
+        .padding()
+}

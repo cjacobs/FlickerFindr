@@ -15,13 +15,37 @@ import Foundation
 typealias FrameInfo = (difference: Float, frame: CGImage?, dropped: Bool)
 typealias TimeIntervalFrameList = TimeIntervalList<FrameInfo>
 
+/// The two mutually exclusive ways of filtering the displayed frames.
+enum FilterMode: String, CaseIterable, Identifiable {
+    /// Per-pixel min and/or max over the last `framesPerUpdate` frames.
+    case minMax
+    /// Compares the current frame with the previous one.
+    case imageDiff
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .minMax: "Min/Max"
+        case .imageDiff: "Image Diff"
+        }
+    }
+}
+
+/// What to show in min/max mode.
 enum MinMaxDisplay: String, CaseIterable, Identifiable {
-    case alternating, diff
+    /// The darkest value of each pixel.
+    case min
+    /// The brightest value of each pixel.
+    case max
+    /// The min and max images in turn.
+    case alternating
+    /// The difference between the min and max images.
+    case diff
     var id: Self { self }
 }
 
 enum MaskDisplay: String, CaseIterable, Identifiable {
-    case raw, colormap, none
+    case masked, colormap, none
     var id: Self { self }
 }
 
@@ -36,9 +60,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     var isRunning: Bool = false
     var blurRadius: Double = 20
     var divisorConstant: CGFloat = 0.2
-    var useMinFilter = false
-    var useMaxFilter = false
-    var useIIRFilter = false
+    var filterMode: FilterMode = .imageDiff
 
     private var chunkFrameIndex = 0
     var framesPerUpdate = 8
@@ -52,12 +74,17 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     private let minFilter: MinFilter
     private let maxFilter: MaxFilter
     private let colorMaskFilter = CIColorMaskFilter()
-    private let iirFilter: IIRFilter
     private var isMinPhase: Bool = true
     var minMaxDisplayType: MinMaxDisplay = .alternating
     var maskDisplayType: MaskDisplay = .none
+    var useMinFilter: Bool {
+        filterMode == .minMax && minMaxDisplayType != .max
+    }
+    var useMaxFilter: Bool {
+        filterMode == .minMax && minMaxDisplayType != .min
+    }
     var useMask: Bool {
-        maskDisplayType != .none
+        filterMode == .imageDiff && maskDisplayType != .none
     }
 
     // clip recording
@@ -101,11 +128,6 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     override init() {
         self.droppedFrames = TimeIntervalList<Int>(span: 1.0)
         self.frameDifferenceValues = TimeIntervalFrameList(span: 1.0)
-        self.iirFilter = IIRFilter(
-            context: context,
-            coeff1: CGFloat(0.4),
-            coeff2: CGFloat(0.6)
-        )
         self.minFilter = MinFilter(context: context)
         self.maxFilter = MaxFilter(context: context)
 
@@ -323,7 +345,7 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
         filter.inputImage2 = mask
 
         return switch maskDisplayType {
-        case .raw:
+        case .masked:
             multFilter.apply(foreground: frame, background: mask)!
         case .colormap:
             filter.outputImage!
@@ -445,38 +467,36 @@ enum MaskDisplay: String, CaseIterable, Identifiable {
     }
 
     func getDisplayFrame(frame: CIImage, mask: CIImage?) -> CIImage {
-        let filteredFrame =
-            if useMinFilter && useMaxFilter {
+        let displayFrame: CIImage? =
+            switch filterMode {
+            case .minMax:
                 switch minMaxDisplayType {
+                case .min:
+                    minFilter.outputImage
+                case .max:
+                    maxFilter.outputImage
                 case .alternating:
                     isMinPhase ? minFilter.outputImage : maxFilter.outputImage
                 case .diff:
-                    computeDiff(
-                        image1: minFilter.outputImage!,
-                        image2: maxFilter.outputImage!
-                    )
+                    if let minImage = minFilter.outputImage,
+                        let maxImage = maxFilter.outputImage
+                    {
+                        computeDiff(image1: minImage, image2: maxImage)
+                    } else {
+                        nil
+                    }
                 }
-
-            } else if useMinFilter {
-                minFilter.outputImage
-            } else if useMaxFilter {
-                maxFilter.outputImage
-            } else if useMask {
-                maskDisplayFrame(frame: frame, mask: mask!)
-            } else {
-                frame
+            case .imageDiff:
+                if let mask {
+                    maskDisplayFrame(frame: frame, mask: mask)
+                } else {
+                    frame
+                }
             }
 
         if minMaxDisplayType == .alternating {
             isMinPhase.toggle()
         }
-
-        let displayFrame =
-            if useIIRFilter {
-                iirFilter.processFrame(frame: filteredFrame!)
-            } else {
-                filteredFrame
-            }
 
         return displayFrame ?? frame
     }

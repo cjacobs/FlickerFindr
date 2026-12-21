@@ -11,7 +11,6 @@
 		4415C48C3075E7C400218BBD /* Histogram.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4415C48B3075E7C400218BBD /* Histogram.swift */; };
 		4415C48E3075E7CC00218BBD /* HistogramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4415C48D3075E7CC00218BBD /* HistogramView.swift */; };
 		4415C4903076BBAD00218BBD /* TimeIntervalList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4415C48F3076BBAD00218BBD /* TimeIntervalList.swift */; };
-		4415C494307960F600218BBD /* IIRFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4415C493307960F600218BBD /* IIRFilter.swift */; };
 		4415C4963079735600218BBD /* CVPixelBufferExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4415C4953079735600218BBD /* CVPixelBufferExtension.swift */; };
 		44A1A3042B5F0A1200DAB24F /* FlickerFindrApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A1A3032B5F0A1200DAB24F /* FlickerFindrApp.swift */; };
 		44A1A3062B5F0A1200DAB24F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A1A3052B5F0A1200DAB24F /* ContentView.swift */; };
@@ -59,7 +58,6 @@
 		4415C48B3075E7C400218BBD /* Histogram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Histogram.swift; sourceTree = "<group>"; };
 		4415C48D3075E7CC00218BBD /* HistogramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistogramView.swift; sourceTree = "<group>"; };
 		4415C48F3076BBAD00218BBD /* TimeIntervalList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeIntervalList.swift; sourceTree = "<group>"; };
-		4415C493307960F600218BBD /* IIRFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IIRFilter.swift; sourceTree = "<group>"; };
 		4415C4953079735600218BBD /* CVPixelBufferExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CVPixelBufferExtension.swift; sourceTree = "<group>"; };
 		44A1A3002B5F0A1200DAB24F /* FlickerFindr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FlickerFindr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		44A1A3032B5F0A1200DAB24F /* FlickerFindrApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlickerFindrApp.swift; sourceTree = "<group>"; };
@@ -213,7 +211,6 @@
 			children = (
 				44D115D330840D3B00750B27 /* Shaders.metal */,
 				44D115D53084133300750B27 /* CIFilters.swift */,
-				4415C493307960F600218BBD /* IIRFilter.swift */,
 				44DE9DA030858E980094A12A /* FilterAccumulators.swift */,
 			);
 			path = Filters;
@@ -364,7 +361,6 @@
 				44A1A3062B5F0A1200DAB24F /* ContentView.swift in Sources */,
 				44DE9DA130858E980094A12A /* FilterAccumulators.swift in Sources */,
 				44AC43513081794500E89EF0 /* Comparable+clamped.swift in Sources */,
-				4415C494307960F600218BBD /* IIRFilter.swift in Sources */,
 				44A1A3042B5F0A1200DAB24F /* FlickerFindrApp.swift in Sources */,
 				44D115C8307B159E00750B27 /* ControlsView.swift in Sources */,
 				44F1C0082F00000100A1B2C3 /* ClipPlayerView.swift in Sources */,
