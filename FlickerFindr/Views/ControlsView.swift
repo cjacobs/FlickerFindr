@@ -59,7 +59,14 @@ struct ControlsView: View {
                 .foregroundStyle(.secondary)
         }
         Form {
-            Section(header: Text("Filtering controls")) {
+            Section(header: Text("Filtering")) {
+                Picker("Filter mode", selection: $model.filterMode) {
+                    ForEach(FilterMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
                 HStack {
                     Text("update period")
                     Slider(
@@ -67,41 +74,53 @@ struct ControlsView: View {
                         in: 1...8,
                         step: 1
                     )
-
+                    Text("\(model.framesPerUpdate)")
+                        .monospacedDigit()
                 }
-                Toggle("min filt", isOn: $model.useMinFilter)
-                Toggle("max filt", isOn: $model.useMaxFilter)
-                Picker("MinMax Display", selection: $model.minMaxDisplayType) {
-                    ForEach(MinMaxDisplay.allCases) { displayType in
-                        Text(displayType.rawValue.capitalized).tag(displayType)
+            }
+
+            switch model.filterMode {
+            case .minMax:
+                Section(
+                    header: Text("Min/Max filter"),
+                    footer: Text("Per pixel, over the frames in each update period.")
+                ) {
+                    Picker("Show", selection: $model.minMaxDisplayType) {
+                        ForEach(MinMaxDisplay.allCases) { displayType in
+                            Text(displayType.rawValue.capitalized).tag(displayType)
+                        }
                     }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-                .disabled(!model.useMinFilter && !model.useMaxFilter)
-
-                HStack {
-                    Text("blur:")
-                    Slider(
-                        value: $model.blurRadius,
-                        in: 0.0...50.0,
-                    )
-                }
-
-                HStack {
-                    Text("divisor:")
-                    Slider(value: $model.divisorConstant, in: 0.001...0.9) {
-                        Text("divisor")
+            case .imageDiff:
+                Section(
+                    header: Text("Image diff filter"),
+                    footer: Text("Compares each frame with the previous one.")
+                ) {
+                    Picker("Mask Display", selection: $model.maskDisplayType) {
+                        ForEach(MaskDisplay.allCases) { displayType in
+                            Text(displayType.rawValue.capitalized).tag(displayType)
+                        }
                     }
-                }
+                    .pickerStyle(.segmented)
 
-                Picker("Mask Display", selection: $model.maskDisplayType) {
-                    ForEach(MaskDisplay.allCases) { displayType in
-                        Text(displayType.rawValue.capitalized).tag(displayType)
+                    HStack {
+                        Text("blur:")
+                        Slider(
+                            value: $model.blurRadius,
+                            in: 0.0...50.0,
+                        )
                     }
-                }
-                .pickerStyle(.segmented)
+                    .disabled(!model.useMask)
 
-                Toggle("IIR filt", isOn: $model.useIIRFilter)
+                    HStack {
+                        Text("divisor:")
+                        Slider(value: $model.divisorConstant, in: 0.001...0.9) {
+                            Text("divisor")
+                        }
+                    }
+                    .disabled(!model.useMask)
+                }
             }
 
             Section(header: Text("Recording")) {
@@ -156,7 +175,14 @@ extension View {
     }
 }
 
-#Preview {
+#Preview("Image diff") {
     @Previewable @State var isRunning = false
     ControlsView(model: FrameHandler(), isRunning: $isRunning)
+}
+
+#Preview("Min/Max") {
+    @Previewable @State var isRunning = false
+    let model = FrameHandler()
+    model.filterMode = .minMax
+    return ControlsView(model: model, isRunning: $isRunning)
 }
