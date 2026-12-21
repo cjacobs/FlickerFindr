@@ -28,7 +28,7 @@ struct ContentView: View {
                     .foregroundStyle(.white)
             }
             .sheet(isPresented: $isShowingControls) {
-                ControlsView(model: model, isRunning: $model.isRunning)
+                ControlsView(model: model, isRunning: Bindable(model.camera).isRunning)
                     .background(
                         .white.opacity(0.5)
                     )

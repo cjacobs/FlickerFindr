@@ -60,7 +60,7 @@ struct ControlsView: View {
         }
         Form {
             Section(header: Text("Filtering")) {
-                Picker("Filter mode", selection: $model.filterMode) {
+                Picker("Filter mode", selection: $model.filterSettings.filterMode) {
                     ForEach(FilterMode.allCases) { mode in
                         Text(mode.label).tag(mode)
                     }
@@ -70,22 +70,22 @@ struct ControlsView: View {
                 HStack {
                     Text("update period")
                     Slider(
-                        value: .convert($model.framesPerUpdate),
+                        value: .convert($model.filterSettings.framesPerUpdate),
                         in: 1...8,
                         step: 1
                     )
-                    Text("\(model.framesPerUpdate)")
+                    Text("\(model.filterSettings.framesPerUpdate)")
                         .monospacedDigit()
                 }
             }
 
-            switch model.filterMode {
+            switch model.filterSettings.filterMode {
             case .minMax:
                 Section(
                     header: Text("Min/Max filter"),
                     footer: Text("Per pixel, over the frames in each update period.")
                 ) {
-                    Picker("Show", selection: $model.minMaxDisplayType) {
+                    Picker("Show", selection: $model.filterSettings.minMaxDisplayType) {
                         ForEach(MinMaxDisplay.allCases) { displayType in
                             Text(displayType.rawValue.capitalized).tag(displayType)
                         }
@@ -97,7 +97,7 @@ struct ControlsView: View {
                     header: Text("Image diff filter"),
                     footer: Text("Compares each frame with the previous one. Blur and divisor also affect the difference bars, in every mode.")
                 ) {
-                    Picker("Mask Display", selection: $model.maskDisplayType) {
+                    Picker("Mask Display", selection: $model.filterSettings.maskDisplayType) {
                         ForEach(MaskDisplay.allCases) { displayType in
                             Text(displayType.rawValue.capitalized).tag(displayType)
                         }
@@ -107,14 +107,14 @@ struct ControlsView: View {
                     HStack {
                         Text("blur:")
                         Slider(
-                            value: $model.blurRadius,
+                            value: $model.filterSettings.blurRadius,
                             in: 0.0...50.0,
                         )
                     }
 
                     HStack {
                         Text("divisor:")
-                        Slider(value: $model.divisorConstant, in: 0.001...0.9) {
+                        Slider(value: $model.filterSettings.divisorConstant, in: 0.001...0.9) {
                             Text("divisor")
                         }
                     }
@@ -136,29 +136,29 @@ struct ControlsView: View {
                 HStack {
                     Text("exposure")
                     Slider(
-                        value: $model.exposureBias,
-                        in: model.exposureBiasRange
+                        value: Bindable(model.camera).exposureBias,
+                        in: model.camera.exposureBiasRange
                     )
-                    Text("\(model.exposureBias, format: .number.precision(.fractionLength(1))) EV")
+                    Text("\(model.camera.exposureBias, format: .number.precision(.fractionLength(1))) EV")
                         .monospacedDigit()
                     Button("Reset", systemImage: "arrow.counterclockwise") {
-                        model.exposureBias = 0
+                        model.camera.exposureBias = 0
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .disabled(model.exposureBias == 0)
+                    .disabled(model.camera.exposureBias == 0)
                 }
-                Toggle("Lock exposure", isOn: $model.isExposureLocked)
+                Toggle("Lock exposure", isOn: Bindable(model.camera).isExposureLocked)
 
-                if !model.availableDeviceMap.isEmpty {
+                if !model.camera.availableDeviceMap.isEmpty {
                     Picker(selection: $cameraSelection) {
                         ForEach(
-                            Array(model.availableDeviceMap),
+                            Array(model.camera.availableDeviceMap),
                             id: \.key.uniqueID
                         ) {
                             entry in
                             Text(
-                                "\(entry.key.localizedName) : \(model.availableDeviceMap[entry.key]!.count)"
+                                "\(entry.key.localizedName) : \(model.camera.availableDeviceMap[entry.key]!.count)"
                             )
                             .tag(Optional(entry.key.uniqueID))
                         }
@@ -198,6 +198,6 @@ extension View {
 #Preview("Min/Max") {
     @Previewable @State var isRunning = false
     let model = FlickerModel()
-    model.filterMode = .minMax
+    model.filterSettings.filterMode = .minMax
     return ControlsView(model: model, isRunning: $isRunning)
 }
