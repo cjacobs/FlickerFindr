@@ -86,19 +86,24 @@ final class FrameProcessorTests: XCTestCase {
         XCTAssertLessThan(averageGray(steadyResult.image), 0.02)
     }
 
-    func testDifferenceIsZeroForSteadyLight() {
+    func testDifferenceIsLowForSteadyLightAndHighForFlicker() {
         var settings = FilterSettings()
         settings.framesPerUpdate = 2
-        let results = process(Array(repeating: frame(gray: 0.5), count: 11), settings: settings)
-            .compactMap { $0 }
 
-        // Each difference is the change in the mask's average brightness
-        // since the previous update. The first one is compared with a
-        // starting value of 0 instead, and the mask of two identical frames
-        // isn't completely black, so it's skipped here.
-        XCTAssertGreaterThan(results.count, 2)
-        for result in results.dropFirst() {
-            XCTAssertEqual(result.difference, 0, accuracy: 1.0 / 255)
+        // The mask of two identical frames isn't completely black, so the
+        // value for steady light is small but not 0.
+        let steady = process(Array(repeating: frame(gray: 0.5), count: 9), settings: settings)
+            .compactMap { $0 }
+        XCTAssertFalse(steady.isEmpty)
+        for result in steady {
+            XCTAssertLessThan(result.difference, 0.1)
+        }
+
+        let flickering = (0..<9).map { frame(gray: $0.isMultiple(of: 2) ? 0 : 1) }
+        let flicker = process(flickering, settings: settings).compactMap { $0 }
+        XCTAssertFalse(flicker.isEmpty)
+        for result in flicker {
+            XCTAssertGreaterThan(result.difference, 0.5)
         }
     }
 

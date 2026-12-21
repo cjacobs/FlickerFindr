@@ -11,7 +11,8 @@ import os
 struct ProcessedFrame {
     /// The image to display.
     let image: CGImage
-    /// How much the mask's average brightness changed since the last update.
+    /// The mask's average brightness: how much this frame differs from the
+    /// previous one, from 0 (no change) to about 1.
     let difference: Float
 }
 
@@ -32,7 +33,6 @@ final class FrameProcessor {
     private let context: CIContext
     private var chunkFrameIndex = 0
     private var prevProcessedFrame: CIImage? = nil
-    private var prevAverageBrightness: Float = 0.0
     private var isMinPhase: Bool = true
 
     private let diffFilter = CIFilter.colorAbsoluteDifference()
@@ -99,9 +99,7 @@ final class FrameProcessor {
         )
 
         // this is expensive! and maybe worthless!
-        let avgFrameDifference = averageBrightness(maskImage) ?? 0
-        defer { prevAverageBrightness = avgFrameDifference }
-        let diff = abs(avgFrameDifference - prevAverageBrightness)
+        let frameDifference = averageBrightness(maskImage) ?? 0
 
         // TODO: make a clone of displayFrame
         let displayFrame = getDisplayFrame(
@@ -122,7 +120,7 @@ final class FrameProcessor {
             )
         else { return nil }
 
-        return ProcessedFrame(image: cgImage, difference: diff)
+        return ProcessedFrame(image: cgImage, difference: frameDifference)
     }
 
     func maskDisplayFrame(
