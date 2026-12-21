@@ -41,7 +41,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Support/FrameFilter.swift,
-				ViewController.swift,
 			);
 			target = 44A1A2FF2B5F0A1200DAB24F /* FlickerFindr */;
 		};
