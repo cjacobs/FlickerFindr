@@ -71,7 +71,7 @@ typealias TimeIntervalFrameList = TimeIntervalList<FrameInfo>
             try clipRecorder.start(
                 url: url,
                 duration: clipDuration,
-                captureFrameRate: camera.captureFrameRate
+                captureFrameRate: camera.frameRate
             ) { [weak self] result in
                 guard let self else { return }
                 isRecordingClip = false
