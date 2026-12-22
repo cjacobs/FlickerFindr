@@ -15,6 +15,8 @@ import Foundation
     /// Highest frame rate of the active capture format.
     var captureFrameRate: Double = 0
     var currentDevice: AVCaptureDevice? = nil
+    /// Why the camera couldn't start, if it couldn't.
+    var errorMessage: String? = nil
 
     // exposure
     /// Exposure bias in EV. Negative values darken the image, which keeps
@@ -92,7 +94,17 @@ import Foundation
     }
 
     func setUpCaptureSession() {
-        guard permissionGranted else { return }
+        guard permissionGranted else {
+            // On first launch the permission prompt may still be up, so only
+            // complain if access was actually refused.
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .denied, .restricted:
+                showError("FlickerFindr needs camera access. You can allow it in Settings.")
+            default:
+                break
+            }
+            return
+        }
 
         availableDeviceMap = discoverDevices()
         if availableDeviceMap.isEmpty { return }
@@ -185,7 +197,10 @@ import Foundation
         )
 
         let devices = discoverySession.devices
-        guard !devices.isEmpty else { fatalError("Missing capture devices.") }
+        guard !devices.isEmpty else {
+            showError("No camera found.")
+            return [:]
+        }
 
         var deviceMap: DeviceMap = [:]
 
@@ -206,7 +221,8 @@ import Foundation
         }
 
         guard !deviceMap.isEmpty else {
-            fatalError("Missing adequate capture devices.")
+            showError("No camera supports \(Int(desiredFps)) fps.")
+            return [:]
         }
 
         // print(deviceMap.keys)
@@ -216,6 +232,12 @@ import Foundation
         //         [Back Ultra Wide Camera][com.apple.avfoundation.avcapturedevice.built-in_video:5]]
 
         return deviceMap
+    }
+
+    private func showError(_ message: String) {
+        DispatchQueue.main.async { [unowned self] in
+            errorMessage = message
+        }
     }
 
     /// Applies `exposureBias` and `isExposureLocked` to the current camera.

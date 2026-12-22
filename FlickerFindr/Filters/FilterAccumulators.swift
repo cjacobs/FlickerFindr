@@ -22,13 +22,11 @@ class FilterAccumulator<FilterType: CIBinaryFilter> {
     }
 
     func reset() {
-        print("reset")
         accumulator?.clear()
         shouldClear = true
     }
 
     var outputImage: CIImage? {
-        print("retimg")
         return accumulator?.image()
     }
 
@@ -48,7 +46,6 @@ class FilterAccumulator<FilterType: CIBinaryFilter> {
         }
 
         if shouldClear {
-            print("clearframe")
             accumulator.setImage(frame)
             shouldClear = false
             return
@@ -61,7 +58,6 @@ class FilterAccumulator<FilterType: CIBinaryFilter> {
             return
         }
         self.accumulator?.setImage(output)
-        print("setinput")
     }
 }
 
