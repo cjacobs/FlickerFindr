@@ -108,9 +108,11 @@ final class FrameProcessor {
             settings: settings
         )
 
+        // Reset both, even if not in use, so switching modes mid-period
+        // doesn't leave old frames in them.
         defer {
-            if settings.useMinFilter { minFilter.reset() }
-            if settings.useMaxFilter { maxFilter.reset() }
+            minFilter.reset()
+            maxFilter.reset()
         }
 
         guard

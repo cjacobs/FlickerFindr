@@ -132,6 +132,7 @@ struct ControlsView: View {
 
             Section(header: Text("Camera controls")) {
                 CameraControls(camera: model.camera)
+                    .disabled(model.isRecordingClip)
             }
         }
         .navigationTitle("Controls")

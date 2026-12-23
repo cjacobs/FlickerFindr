@@ -73,7 +73,10 @@ struct CameraOption: Identifiable, Hashable {
     /// Exposure bias in EV. Negative values darken the image, which keeps
     /// bright lights from saturating.
     var exposureBias: Float = 0 {
-        didSet { applyExposureSettings() }
+        didSet {
+            guard exposureBias != oldValue, !isAdjusting else { return }
+            applyExposureSettings()
+        }
     }
     /// Stops the camera adjusting the exposure. The bias still applies.
     var isExposureLocked = false {
@@ -90,6 +93,7 @@ struct CameraOption: Identifiable, Hashable {
     /// Set while one setting is being adjusted to fit another, so the
     /// adjustment doesn't reconfigure the camera again.
     @ObservationIgnored private var isAdjusting = false
+    @ObservationIgnored private var hasStarted = false
 
     // Only used on `sessionQueue`.
     @ObservationIgnored private let captureSession = AVCaptureSession()
@@ -101,46 +105,57 @@ struct CameraOption: Identifiable, Hashable {
 
     /// Asks for camera access if needed, then finds the cameras and starts
     /// the default one.
+    /// Does nothing after the first call.
     func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+
         // Hold the session queue until the user answers the permission prompt.
-        sessionQueue.suspend()
+        let queue = sessionQueue
+        queue.suspend()
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+            // Always resume: releasing a suspended queue crashes.
+            defer { queue.resume() }
             guard let self else { return }
             if granted {
                 findCameras()
             } else {
                 showError("FlickerFindr needs camera access. You can allow it in Settings.")
             }
-            sessionQueue.resume()
         }
     }
 
     func pause() {
-        sessionQueue.async { [unowned self] in
-            self.captureSession.stopRunning()
-            self.updateIsRunning()
+        // Stopping takes a moment, so show it as stopped right away. That
+        // way nothing (such as recording) starts in the meantime.
+        isRunning = false
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            captureSession.stopRunning()
+            updateIsRunning()
         }
     }
 
     func run() {
-        sessionQueue.async { [unowned self] in
-            guard self.videoInput != nil else { return }
-            self.captureSession.startRunning()
-            self.updateIsRunning()
+        sessionQueue.async { [weak self] in
+            guard let self, videoInput != nil else { return }
+            captureSession.startRunning()
+            updateIsRunning()
         }
     }
 
     private func updateIsRunning() {
         let running = captureSession.isRunning
-        DispatchQueue.main.async { [unowned self] in
-            isRunning = running
+        DispatchQueue.main.async { [weak self] in
+            self?.isRunning = running
         }
     }
 
     /// Finds the cameras, then selects the wide angle camera and starts it.
     private func findCameras() {
         let found = discoverDevices()
-        DispatchQueue.main.async { [unowned self] in
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             devices = Dictionary(uniqueKeysWithValues: found.map { ($0.uniqueID, $0) })
             cameras = found.map { CameraOption(id: $0.uniqueID, name: $0.localizedName) }
             guard let first = cameras.first else { return }
@@ -365,8 +380,8 @@ struct CameraOption: Identifiable, Hashable {
     }
 
     private func showError(_ message: String) {
-        DispatchQueue.main.async { [unowned self] in
-            errorMessage = message
+        DispatchQueue.main.async { [weak self] in
+            self?.errorMessage = message
         }
     }
 
