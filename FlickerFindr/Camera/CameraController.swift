@@ -345,11 +345,15 @@ struct CameraOption: Identifiable, Hashable {
     /// Sets an exact frame duration, so the camera can't slow down in dim
     /// light. The device must be locked.
     private func setFrameRate(_ frameRate: Double, on device: AVCaptureDevice) {
-        let limits = Self.frameRateLimits(of: device.activeFormat)
-        let duration = CMTime(
-            seconds: 1 / limits.clamp(frameRate),
-            preferredTimescale: 1_000_000
-        )
+        let ranges = device.activeFormat.videoSupportedFrameRateRanges
+        guard let shortest = ranges.map(\.minFrameDuration).min(),
+            let longest = ranges.map(\.maxFrameDuration).max()
+        else { return }
+        // 1/rate as an exact fraction: 1000 / (rate × 1000). Rounding it to
+        // a decimal number of seconds can land just outside the format's
+        // range (240.04 fps), which throws.
+        let exact = CMTime(value: 1000, timescale: CMTimeScale((frameRate * 1000).rounded()))
+        let duration = min(max(exact, shortest), longest)
         device.activeVideoMinFrameDuration = duration
         device.activeVideoMaxFrameDuration = duration
     }
