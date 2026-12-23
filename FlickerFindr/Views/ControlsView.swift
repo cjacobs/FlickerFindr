@@ -11,7 +11,6 @@ import SwiftUI
 struct ControlsView: View {
     @Bindable var model: FlickerModel
     @Binding var isRunning: Bool
-    @State private var cameraSelection: AVCaptureDevice? = nil
     @State private var isShowingClips = false
     @State private var resumeAfterClips = false
 
@@ -131,45 +130,8 @@ struct ControlsView: View {
                 .disabled(model.isRecordingClip)
             }
 
-            Section(header: Text("Camera controls"))  // model picker
-            {
-                HStack {
-                    Text("exposure")
-                    Slider(
-                        value: Bindable(model.camera).exposureBias,
-                        in: model.camera.exposureBiasRange
-                    )
-                    Text("\(model.camera.exposureBias, format: .number.precision(.fractionLength(1))) EV")
-                        .monospacedDigit()
-                    Button("Reset", systemImage: "arrow.counterclockwise") {
-                        model.camera.exposureBias = 0
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .disabled(model.camera.exposureBias == 0)
-                }
-                Toggle("Lock exposure", isOn: Bindable(model.camera).isExposureLocked)
-
-                if !model.camera.availableDeviceMap.isEmpty {
-                    Picker(selection: $cameraSelection) {
-                        ForEach(
-                            Array(model.camera.availableDeviceMap),
-                            id: \.key.uniqueID
-                        ) {
-                            entry in
-                            Text(
-                                "\(entry.key.localizedName) : \(model.camera.availableDeviceMap[entry.key]!.count)"
-                            )
-                            .tag(Optional(entry.key.uniqueID))
-                        }
-
-                        Text("Device")
-                            .tag(Optional<AVCaptureDevice>.none)
-                    } label: {
-                        Text("Device")
-                    }
-                    .pickerStyle(.automatic)
-                }
+            Section(header: Text("Camera controls")) {
+                CameraControls(camera: model.camera)
             }
         }
         .navigationTitle("Controls")
@@ -183,6 +145,72 @@ struct ControlsView: View {
     }
 }
 
+/// Camera, frame rate, zoom and exposure.
+private struct CameraControls: View {
+    @Bindable var camera: CameraController
+
+    var body: some View {
+        if !camera.cameras.isEmpty {
+            Picker("Camera", selection: $camera.selectedCameraID) {
+                ForEach(camera.cameras) { option in
+                    Text(option.name).tag(Optional(option.id))
+                }
+            }
+
+            Picker("Frame rate", selection: $camera.baseFrameRate) {
+                ForEach(camera.availableBaseFrameRates, id: \.self) { rate in
+                    Text("\(Int(rate))").tag(rate)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            if camera.frameRateRange.lowerBound < camera.frameRateRange.upperBound {
+                HStack {
+                    Text("fine")
+                    Slider(value: $camera.frameRate, in: camera.frameRateRange, step: 0.1)
+                    Text("\(camera.frameRate, format: .number.precision(.fractionLength(1))) fps")
+                        .monospacedDigit()
+                    Button("Reset", systemImage: "arrow.counterclockwise") {
+                        camera.frameRate = camera.baseFrameRate
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .disabled(camera.frameRate == camera.baseFrameRate)
+                }
+            }
+
+            if camera.zoomRange.lowerBound < camera.zoomRange.upperBound {
+                HStack {
+                    Text("zoom")
+                    Slider(value: $camera.zoomFactor, in: camera.zoomRange)
+                    Text("\(camera.zoomFactor, format: .number.precision(.fractionLength(1)))×")
+                        .monospacedDigit()
+                    Button("Reset", systemImage: "arrow.counterclockwise") {
+                        camera.zoomFactor = camera.zoomRange.lowerBound
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .disabled(camera.zoomFactor == camera.zoomRange.lowerBound)
+                }
+            }
+        }
+
+        HStack {
+            Text("exposure")
+            Slider(value: $camera.exposureBias, in: camera.exposureBiasRange)
+            Text("\(camera.exposureBias, format: .number.precision(.fractionLength(1))) EV")
+                .monospacedDigit()
+            Button("Reset", systemImage: "arrow.counterclockwise") {
+                camera.exposureBias = 0
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .disabled(camera.exposureBias == 0)
+        }
+        Toggle("Lock exposure", isOn: $camera.isExposureLocked)
+    }
+}
+
 extension View {
     fileprivate func compactToggleStyle() -> some View {
         toggleStyle(.switch)
@@ -193,6 +221,12 @@ extension View {
 #Preview("Image diff") {
     @Previewable @State var isRunning = false
     ControlsView(model: FlickerModel(), isRunning: $isRunning)
+}
+
+#Preview("Camera controls") {
+    let camera = CameraController()
+    camera.useSampleCameras()
+    return Form { CameraControls(camera: camera) }
 }
 
 #Preview("Min/Max") {

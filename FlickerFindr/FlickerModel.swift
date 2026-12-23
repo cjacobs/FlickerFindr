@@ -71,7 +71,7 @@ typealias TimeIntervalFrameList = TimeIntervalList<FrameInfo>
             try clipRecorder.start(
                 url: url,
                 duration: clipDuration,
-                captureFrameRate: camera.captureFrameRate
+                captureFrameRate: camera.frameRate
             ) { [weak self] result in
                 guard let self else { return }
                 isRecordingClip = false
@@ -129,13 +129,14 @@ extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         guard let result = processor.process(inputFrame) else { return }
 
-        self.frameDifferenceValues.append(
-            (difference: result.difference, frame: nil, dropped: false),
-            t: captureTimestamp
-        )
-        self.withMutation(keyPath: \.frameDifferenceValues) {}
-
+        // The views read frameDifferenceValues on the main thread, so only
+        // change it there.
         DispatchQueue.main.async { [unowned self] in
+            self.frameDifferenceValues.append(
+                (difference: result.difference, frame: nil, dropped: false),
+                t: captureTimestamp
+            )
+            self.withMutation(keyPath: \.frameDifferenceValues) {}
             self.frame = result.image
         }
 
@@ -150,14 +151,12 @@ extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         from connection: AVCaptureConnection
     ) {
         let timestamp = sampleBuffer.presentationTimeStamp
-        self.frameDifferenceValues.currentTime = timestamp
-        self.frameDifferenceValues.append(
-            (difference: 1.0, frame: nil, dropped: true),
-            t: timestamp
-        )
-        self.withMutation(keyPath: \.frameDifferenceValues) {}
-
         DispatchQueue.main.async { [unowned self] in
+            self.frameDifferenceValues.append(
+                (difference: 1.0, frame: nil, dropped: true),
+                t: timestamp
+            )
+            self.withMutation(keyPath: \.frameDifferenceValues) {}
             self.droppedFrames.append(1, t: timestamp)
             self.withMutation(keyPath: \.droppedFrames) {
             }
