@@ -30,7 +30,7 @@ typealias TimeIntervalFrameList = TimeIntervalList<FrameInfo>
     let camera = CameraController()
     @ObservationIgnored private let processor = FrameProcessor()
 
-    private var prevCapturedFrame: CIImage? = nil
+    @ObservationIgnored private var prevCapturedFrame: CIImage? = nil
     private var prevDisplayFrame: CIImage? = nil
 
     // clip recording
@@ -39,8 +39,8 @@ typealias TimeIntervalFrameList = TimeIntervalList<FrameInfo>
     var isRecordingClip = false
     var clipStatus: String? = nil
 
-    private var prevCaptureTimestamp: CMTime = .negativeInfinity
-    private var prevProcessTimestamp: CMTime = .negativeInfinity
+    @ObservationIgnored private var prevCaptureTimestamp: CMTime = .negativeInfinity
+    @ObservationIgnored private var prevProcessTimestamp: CMTime = .negativeInfinity
 
     override init() {
         self.droppedFrames = TimeIntervalList<Int>(span: 1.0)
@@ -131,7 +131,8 @@ extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
 
         // The views read frameDifferenceValues on the main thread, so only
         // change it there.
-        DispatchQueue.main.async { [unowned self] in
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             self.frameDifferenceValues.append(
                 (difference: result.difference, frame: nil, dropped: false),
                 t: captureTimestamp
@@ -151,7 +152,8 @@ extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         from connection: AVCaptureConnection
     ) {
         let timestamp = sampleBuffer.presentationTimeStamp
-        DispatchQueue.main.async { [unowned self] in
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             self.frameDifferenceValues.append(
                 (difference: 1.0, frame: nil, dropped: true),
                 t: timestamp

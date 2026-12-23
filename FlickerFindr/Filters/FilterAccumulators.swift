@@ -32,7 +32,9 @@ class FilterAccumulator<FilterType: CIBinaryFilter> {
 
     // adds a new frame
     func processFrame(frame: CIImage) {
-        if accumulator == nil {
+        // Make a new accumulator the first time, and when the camera format
+        // changes to a different image size.
+        if accumulator?.extent != frame.extent {
             accumulator = CIImageAccumulator(
                 extent: frame.extent,
                 format: context.workingFormat

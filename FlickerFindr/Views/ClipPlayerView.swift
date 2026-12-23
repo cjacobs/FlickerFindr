@@ -132,6 +132,9 @@ final class ClipPlayerModel {
         guard timeObserver == nil else { return }
         info = await ClipInfo.load(from: url)
         duration = info?.mediaDuration ?? 0
+        // The view may have gone (and torn down) during the load, or another
+        // load may have finished first.
+        guard !Task.isCancelled, timeObserver == nil else { return }
 
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(value: 1, timescale: 60),
