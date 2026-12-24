@@ -14,39 +14,54 @@ struct HistoryView: View {
     let droppedBarHeight = 0.15
     @Binding var datapoints: TimeIntervalFrameList
     let domain = 0.0...1.0
-    var data: [TimeEntry<FrameInfo>] {
-        datapoints.buffer.filter {
-            $0.value.dropped || $0.value.difference > threshold
-        }
 
+    /// Difference values big enough to show.
+    var bars: [TimeEntry<FrameInfo>] {
+        datapoints.buffer.filter {
+            !$0.value.dropped && $0.value.difference > threshold
+        }
+    }
+
+    var drops: [TimeEntry<FrameInfo>] {
+        datapoints.buffer.filter { $0.value.dropped }
     }
 
     var body: some View {
         let displayInterval = (domain.upperBound - domain.lowerBound)
         let firstTimeSeconds = datapoints.currentTime.seconds - displayInterval  // (== LHS of graph
-        return Chart(data.enumerated(), id: \.offset) { element in
-            let t = (element.element.time.seconds - firstTimeSeconds)
+        let bars = bars
+        let drops = drops
 
-            if element.element.value.dropped {
-                return BarMark(
-                    x: .value("time", t),
-                    yStart: .value("diff", 0),
-                    yEnd: .value("diff", droppedBarHeight)
-                )
-                .foregroundStyle(.red)
-            } else {
-                return BarMark(
-                    x: .value(
-                        "time",
-                        t
-                    ),
-                    y: .value("diff", element.element.value.difference)
-                )
-                .foregroundStyle(.blue)
+        return GeometryReader { geometry in
+            // Each bar is one frame pair, but Charts would widen bars to
+            // fill the gaps between them. Keep them narrow so dropped
+            // frames, which happen in those gaps, show up between them.
+            let slotWidth = geometry.size.width / CGFloat(max(bars.count, 1))
+            let barWidth = min(6, max(1, slotWidth * 0.5))
+
+            Chart {
+                ForEach(bars.indices, id: \.self) { index in
+                    BarMark(
+                        x: .value("time", bars[index].time.seconds - firstTimeSeconds),
+                        y: .value("diff", bars[index].value.difference),
+                        width: .fixed(barWidth)
+                    )
+                    .foregroundStyle(.blue)
+                }
+                // Drawn after the bars, so they're on top if they overlap.
+                ForEach(drops.indices, id: \.self) { index in
+                    BarMark(
+                        x: .value("time", drops[index].time.seconds - firstTimeSeconds),
+                        yStart: .value("diff", 0),
+                        yEnd: .value("diff", droppedBarHeight),
+                        width: .fixed(2)
+                    )
+                    .foregroundStyle(.red)
+                }
             }
+            .chartXScale(domain: 0.0...1.0)
+            .chartYScale(domain: 0.0...1.0)
         }
-        .chartXScale(domain: 0.0...1.0)
-        .chartYScale(domain: 0.0...1.0)
     }
 
 }
