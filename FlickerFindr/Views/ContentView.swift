@@ -11,6 +11,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var model = FlickerModel()
     @State private var isShowingControls = true
+    @AppStorage("showGraphs") private var showGraphs = true
 
     var body: some View {
 
@@ -28,12 +29,14 @@ struct ContentView: View {
                     }
             }
             .overlay(alignment: .top) {
-                InfoView(model: model)
-                    .background(
-                        .white.opacity(0.5),
-                        in: RoundedRectangle(cornerRadius: 8)
-                    )
-                    .foregroundStyle(.white)
+                if showGraphs {
+                    InfoView(model: model)
+                        .background(
+                            .white.opacity(0.5),
+                            in: RoundedRectangle(cornerRadius: 8)
+                        )
+                        .foregroundStyle(.white)
+                }
             }
             .sheet(isPresented: $isShowingControls) {
                 ControlsView(model: model, isRunning: Bindable(model.camera).isRunning)

@@ -13,7 +13,8 @@ struct HistogramView: View {
     @Binding var data: TimeIntervalFrameList
 
     var rawData: [Float] {
-        return data.data.map { element in
+        // Dropped frames have no difference value.
+        return data.data.filter { !$0.dropped }.map { element in
             element.difference
         }
     }

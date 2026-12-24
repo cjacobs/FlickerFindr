@@ -13,6 +13,7 @@ struct ControlsView: View {
     @Binding var isRunning: Bool
     @State private var isShowingClips = false
     @State private var resumeAfterClips = false
+    @AppStorage("showGraphs") private var showGraphs = true
 
     var body: some View {
         Text("Controls")
@@ -120,6 +121,13 @@ struct ControlsView: View {
                         }
                     }
                 }
+            }
+
+            Section(
+                header: Text("Display"),
+                footer: Text("The histogram and difference bars at the top. Red bars mark dropped frames.")
+            ) {
+                Toggle("Show graphs", isOn: $showGraphs)
             }
 
             Section(header: Text("Recording")) {

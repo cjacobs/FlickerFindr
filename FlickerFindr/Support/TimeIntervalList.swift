@@ -76,7 +76,7 @@ class TimeIntervalList<T> {
 /// filmed at 240 fps. Like the app with its default update period, it keeps a
 /// value for every 8th frame, worked out like the real mask: the change in
 /// brightness since the previous frame, divided by the brighter of the two
-/// plus `divisorConstant`. One frame is marked as dropped.
+/// plus `divisorConstant`. One frame between two kept ones is dropped.
 ///
 /// With a 60 Hz light, the light goes through exactly one cycle every 4
 /// frames, so every kept value is the same.
@@ -86,7 +86,7 @@ func sampleFrameDifferences(
 ) -> TimeIntervalFrameList {
     let captureFrameRate = 240.0
     let framesPerUpdate = 8
-    let droppedFrame = 136
+    let droppedFrame = 140
 
     func brightness(atFrame n: Int) -> Double {
         let t = Double(n) / captureFrameRate
@@ -99,14 +99,20 @@ func sampleFrameDifferences(
         return Float(abs(current - previous) / (max(current, previous) + divisorConstant))
     }
 
+    func time(atFrame n: Int) -> CMTime {
+        CMTime(seconds: Double(n) / captureFrameRate, preferredTimescale: 2400)
+    }
+
     let list = TimeIntervalFrameList(span: 1.0)
-    for n in stride(from: framesPerUpdate, to: Int(captureFrameRate), by: framesPerUpdate) {
-        let dropped = n == droppedFrame
-        let difference = dropped ? 1.0 : maskValue(atFrame: n)
-        list.append(
-            (difference: difference, frame: nil, dropped: dropped),
-            t: CMTime(seconds: Double(n) / captureFrameRate, preferredTimescale: 600)
-        )
+    for n in 1..<Int(captureFrameRate) {
+        if n == droppedFrame {
+            list.append((difference: 0, frame: nil, dropped: true), t: time(atFrame: n))
+        } else if n.isMultiple(of: framesPerUpdate) {
+            list.append(
+                (difference: maskValue(atFrame: n), frame: nil, dropped: false),
+                t: time(atFrame: n)
+            )
+        }
     }
     return list
 }
