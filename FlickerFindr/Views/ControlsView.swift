@@ -79,6 +79,8 @@ struct ControlsView: View {
             }
 
             switch model.filterSettings.filterMode {
+            case .none:
+                EmptyView()
             case .minMax:
                 Section(
                     header: Text("Min/Max filter"),
@@ -219,9 +221,16 @@ extension View {
     }
 }
 
-#Preview("Image diff") {
+#Preview("No filter") {
     @Previewable @State var isRunning = false
     ControlsView(model: FlickerModel(), isRunning: $isRunning)
+}
+
+#Preview("Image diff") {
+    @Previewable @State var isRunning = false
+    let model = FlickerModel()
+    model.filterSettings.filterMode = .imageDiff
+    return ControlsView(model: model, isRunning: $isRunning)
 }
 
 #Preview("Camera controls") {
