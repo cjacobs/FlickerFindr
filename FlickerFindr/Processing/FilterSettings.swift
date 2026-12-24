@@ -5,8 +5,10 @@
 
 import CoreGraphics
 
-/// The two mutually exclusive ways of filtering the displayed frames.
+/// How the displayed frames are filtered.
 enum FilterMode: String, CaseIterable, Identifiable {
+    /// Shows the camera frames unfiltered.
+    case none
     /// Per-pixel min and/or max over the last `framesPerUpdate` frames.
     case minMax
     /// Compares the current frame with the previous one.
@@ -15,6 +17,7 @@ enum FilterMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
+        case .none: "None"
         case .minMax: "Min/Max"
         case .imageDiff: "Image Diff"
         }
@@ -36,15 +39,15 @@ enum MinMaxDisplay: String, CaseIterable, Identifiable {
 
 /// What to show in image diff mode.
 enum MaskDisplay: String, CaseIterable, Identifiable {
-    case masked, colormap, none
+    case masked, colormap
     var id: Self { self }
 }
 
 /// Everything that controls how `FrameProcessor` filters frames.
 struct FilterSettings: Equatable {
-    var filterMode: FilterMode = .imageDiff
+    var filterMode: FilterMode = .none
     var minMaxDisplayType: MinMaxDisplay = .alternating
-    var maskDisplayType: MaskDisplay = .none
+    var maskDisplayType: MaskDisplay = .masked
 
     /// How much to blur frames before comparing them.
     var blurRadius: Double = 20
@@ -60,6 +63,6 @@ struct FilterSettings: Equatable {
         filterMode == .minMax && minMaxDisplayType != .min
     }
     var useMask: Bool {
-        filterMode == .imageDiff && maskDisplayType != .none
+        filterMode == .imageDiff
     }
 }

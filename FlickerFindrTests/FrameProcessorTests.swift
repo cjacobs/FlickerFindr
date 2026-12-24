@@ -59,10 +59,9 @@ final class FrameProcessorTests: XCTestCase {
         XCTAssertEqual(resultIndices, [4, 8])
     }
 
-    func testImageDiffWithNoMaskShowsTheCameraFrame() throws {
+    func testNoFilterShowsTheCameraFrame() throws {
         var settings = FilterSettings()
-        settings.filterMode = .imageDiff
-        settings.maskDisplayType = .none
+        settings.filterMode = .none
         settings.framesPerUpdate = 1
         let input = frame(gray: 0.25)
         let result = try XCTUnwrap(process([input, input], settings: settings).last ?? nil)

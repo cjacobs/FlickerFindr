@@ -141,8 +141,6 @@ final class FrameProcessor {
             multFilter.apply(foreground: frame, background: mask)!
         case .colormap:
             filter.outputImage!
-        case .none:
-            frame
         }
 
     }
@@ -269,6 +267,8 @@ final class FrameProcessor {
     ) -> CIImage {
         let displayFrame: CIImage? =
             switch settings.filterMode {
+            case .none:
+                frame
             case .minMax:
                 switch settings.minMaxDisplayType {
                 case .min:
