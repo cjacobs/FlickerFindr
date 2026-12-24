@@ -155,7 +155,7 @@ extension FlickerModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.frameDifferenceValues.append(
-                (difference: 1.0, frame: nil, dropped: true),
+                (difference: 0, frame: nil, dropped: true),
                 t: timestamp
             )
             self.withMutation(keyPath: \.frameDifferenceValues) {}

@@ -10,11 +10,13 @@ import SwiftUI
 
 struct HistoryView: View {
     let threshold: Float = 0.02
+    /// Height of the red bar marking a dropped frame.
+    let droppedBarHeight = 0.15
     @Binding var datapoints: TimeIntervalFrameList
     let domain = 0.0...1.0
     var data: [TimeEntry<FrameInfo>] {
         datapoints.buffer.filter {
-            $0.value.difference > threshold
+            $0.value.dropped || $0.value.difference > threshold
         }
 
     }
@@ -25,13 +27,23 @@ struct HistoryView: View {
         return Chart(data.enumerated(), id: \.offset) { element in
             let t = (element.element.time.seconds - firstTimeSeconds)
 
-            return BarMark(
-                x: .value(
-                    "time",
-                    t
-                ),
-                y: .value("diff", element.element.value.difference)
-            )
+            if element.element.value.dropped {
+                return BarMark(
+                    x: .value("time", t),
+                    yStart: .value("diff", 0),
+                    yEnd: .value("diff", droppedBarHeight)
+                )
+                .foregroundStyle(.red)
+            } else {
+                return BarMark(
+                    x: .value(
+                        "time",
+                        t
+                    ),
+                    y: .value("diff", element.element.value.difference)
+                )
+                .foregroundStyle(.blue)
+            }
         }
         .chartXScale(domain: 0.0...1.0)
         .chartYScale(domain: 0.0...1.0)

@@ -102,7 +102,7 @@ func sampleFrameDifferences(
     let list = TimeIntervalFrameList(span: 1.0)
     for n in stride(from: framesPerUpdate, to: Int(captureFrameRate), by: framesPerUpdate) {
         let dropped = n == droppedFrame
-        let difference = dropped ? 1.0 : maskValue(atFrame: n)
+        let difference = dropped ? 0 : maskValue(atFrame: n)
         list.append(
             (difference: difference, frame: nil, dropped: dropped),
             t: CMTime(seconds: Double(n) / captureFrameRate, preferredTimescale: 600)
